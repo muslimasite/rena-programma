@@ -1,1 +1,0 @@
-{"name": "Секреты Стройности · предобучение", "short_name": "Стройность", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#0B1A55", "theme_color": "#2A4A9C", "icons": [{"src": "../img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "../img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
