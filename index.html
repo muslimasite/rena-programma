@@ -687,6 +687,19 @@ body.dark .hl-hi{color:#F3EEDF}
 #splash.sp-light .sp-sub{color:#1E3F99!important;animation-delay:.95s!important}
 #splash.sp-light .sp-line{background:linear-gradient(90deg,transparent,#0F1F4D,transparent)!important;opacity:0;animation-delay:1.3s!important}
 body.dark #splash.sp-light{background:#0A1230!important}
+/* mini player */
+.mini-pl{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:16;display:none;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:18px;padding:10px 10px 10px 10px;box-shadow:0 10px 26px rgba(15,31,77,.3);cursor:pointer;max-width:456px;margin:0 auto}
+.mini-pl.on{display:flex;animation:up .35s ease}
+body:not(.tabs-on) .mini-pl{bottom:calc(16px + env(safe-area-inset-bottom))}
+.mp-btn{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;cursor:pointer}
+.mp-btn svg{width:16px;height:16px;fill:var(--navy)}
+.mp-t{flex:1;min-width:0;position:relative;padding-bottom:6px}
+.mp-t b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-t small{font-size:11.5px;color:#B9C1DA}
+.mp-t i{position:absolute;left:0;bottom:0;height:2px;border-radius:2px;background:var(--gold2)}
+.mp-x{flex:none;width:32px;height:32px;border:0;background:none;color:#B9C1DA;font-size:24px;line-height:1;cursor:pointer}
+body.mini-on .wrap{padding-bottom:180px}
+.player.now{box-shadow:0 0 0 2px var(--gold2)}
 /* tab bar */
 .bento>.bc{margin:0;height:100%}
 .p-t1{font-size:18px;line-height:1.15;overflow-wrap:break-word}
@@ -986,19 +999,35 @@ window.addEventListener('resize', fitH);
 function go(id){ SCROLL[CUR] = window.scrollY; history.pushState(null, '', id === 'home' ? location.pathname : '#' + id); render(id); }
 window.addEventListener('popstate', function(){ SCROLL[CUR] = window.scrollY; render(location.hash.slice(1) || (g('welcomed') ? 'home' : 'welcome')); });
 
+var AU = {};
+function fmtT(t){ t = Math.floor(t || 0); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = ('0' + t % 60).slice(-2); return h ? h + ':' + ('0' + m).slice(-2) + ':' + s : m + ':' + s; }
+function miniUpd(){
+  var m = document.getElementById('mini'), a = window._ca;
+  if (!m) { m = document.createElement('div'); m.id = 'mini'; m.className = 'mini-pl'; document.body.appendChild(m);
+    m.onclick = function(e){ var c = window._ca; if (!c) return; if (e.target.closest('.mp-btn')) { c.paused ? c.play() : c.pause(); return; } if (e.target.closest('.mp-x')) { c.pause(); window._ca = null; miniUpd(); return; } if (c._page && c._page !== CUR) go(c._page); }; }
+  var onPage = a && [].some.call(app.querySelectorAll('[data-audio]'), function(p){ return p._a === a; });
+  var show = a && !onPage && (!a.paused || a.currentTime > 0) && !a.ended;
+  m.classList.toggle('on', !!show); document.body.classList.toggle('mini-on', !!show);
+  if (!show) return;
+  m.innerHTML = '<button class="mp-btn" aria-label="Пауза">' + (a.paused ? ICON_PLAY : ICON_PAUSE) + '</button><div class="mp-t"><b>' + esc(a._title) + '</b><small>' + fmtT(a.currentTime) + (a.duration && isFinite(a.duration) ? ' / ' + fmtT(a.duration) : '') + '</small><i style="width:' + (a.duration ? a.currentTime / a.duration * 100 : 0) + '%"></i></div><button class="mp-x" aria-label="Закрыть">×</button>';
+}
 function bind(){
   // audio players
   app.querySelectorAll('[data-audio]').forEach(function(p){
-    var a = new Audio(); a.preload = 'none'; a.src = p.dataset.audio; var btn = p.querySelector('.play'), f = p.querySelector('.f'), cur = p.querySelector('.cur'), dur = p.querySelector('.dur'), sp = p.querySelector('.spd'), sps = [1, 1.25, 1.5, 2], si = 0;
-    function fmt(t){ t = Math.floor(t || 0); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = ('0' + t % 60).slice(-2); return h ? h + ':' + ('0' + m).slice(-2) + ':' + s : m + ':' + s; }
-    btn.onclick = function(){ document.querySelectorAll('audio').forEach(function(){}); if (a.paused) { if (window._ca && window._ca !== a) window._ca.pause(); window._ca = a; a.play(); } else a.pause(); };
-    a.onplay = function(){ btn.innerHTML = ICON_PAUSE; }; a.onpause = a.onended = function(){ btn.innerHTML = ICON_PLAY; };
-    a.onloadedmetadata = function(){ if (isFinite(a.duration)) dur.textContent = fmt(a.duration); };
-    a.ontimeupdate = function(){ cur.textContent = fmt(a.currentTime); f.style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; };
-    sp.onclick = function(){ si = (si + 1) % sps.length; a.playbackRate = sps[si]; sp.textContent = sps[si] + 'x'; };
+    var src = p.dataset.audio, a = AU[src];
+    if (!a) { a = AU[src] = new Audio(); a.preload = 'none'; a.src = src; a._sps = 0;
+      a.addEventListener('play', miniUpd); a.addEventListener('pause', miniUpd); a.addEventListener('ended', miniUpd); a.addEventListener('timeupdate', miniUpd); }
+    a._title = (p.querySelector('.p-t1') || {}).textContent || '';
+    var btn = p.querySelector('.play'), f = p.querySelector('.f'), cur = p.querySelector('.cur'), dur = p.querySelector('.dur'), sp = p.querySelector('.spd'), sps = [1, 1.25, 1.5, 2];
+    function ui(){ btn.innerHTML = a.paused ? ICON_PLAY : ICON_PAUSE; cur.textContent = fmtT(a.currentTime); f.style.width = (a.duration ? a.currentTime / a.duration * 100 : 0) + '%'; if (isFinite(a.duration) && a.duration) dur.textContent = fmtT(a.duration); sp.textContent = sps[a._sps] + 'x'; }
+    btn.onclick = function(){ a._page = CUR; if (a.paused) { if (window._ca && window._ca !== a) window._ca.pause(); window._ca = a; a.play(); } else a.pause(); };
+    a.onplay = a.onpause = a.onended = a.onloadedmetadata = a.ontimeupdate = function(){ if (document.body.contains(p)) ui(); };
+    sp.onclick = function(){ a._sps = (a._sps + 1) % sps.length; a.playbackRate = sps[a._sps]; ui(); };
     var tr = p.querySelector('.track'); tr.onclick = function(e){ var r = tr.getBoundingClientRect(); if (a.duration) a.currentTime = (e.clientX - r.left) / r.width * a.duration; };
-    p._a = a;
+    if (window._ca === a) p.classList.add('now');
+    ui(); p._a = a;
   });
+  miniUpd();
   // timers
   app.querySelectorAll('.timer').forEach(function(t){ var sec = +t.dataset.sec, tm = t.querySelector('.tm'), b = t.querySelector('button'), iv;
     b.onclick = function(){ clearInterval(iv); var left = sec; b.textContent = 'Заново'; tm.textContent = '0:' + ('0' + left).slice(-2);
