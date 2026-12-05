@@ -653,7 +653,11 @@ body.dark .bbig.lite .m b,body.dark .bbig.lite .ring span,body.dark .hsec b{colo
 .hsec{flex-wrap:wrap}.hsec b{white-space:nowrap}
 body.dark .bbig.lite .rb{stroke:#22305C}
 
-.efir-item{margin-top:10px}
+.efir-item{margin-top:10px;position:relative}
+.efir-item .fheart.ef{top:12px;right:12px}
+.efir-item .p-txt{padding-right:34px}
+/* h1: no glyph clipping */
+h1,.thero h1{-webkit-background-clip:border-box!important;background-clip:border-box!important;overflow:visible!important;padding:0 3px .14em 2px!important;line-height:1.08!important}
 /* v7 premium header: full-bleed, no rounded corners, silk melts into page */
 .hhero{border-radius:0!important;padding-bottom:110px!important;box-shadow:none!important}
 .hhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(180deg,rgba(247,245,240,0) 0%,rgba(247,245,240,.7) 60%,var(--bg) 100%);pointer-events:none}
@@ -888,9 +892,11 @@ P.food = function(){
 P.overeat = function(){ return top('home', 'Переедание') + head('Что делать, если<br>случилось переедание?', 'без самобичевания, вины и отчаяния') + cards(D.OVEREAT) + '<button class="btn blue" data-go="home">Вернуться к своему дню</button>'; };
 P.dua = function(){ return top('home', 'Дуа') + head('Дуа', 'мы делаем причины, а результат — по Милости Аллаха') + cards(D.DUA); };
 P.exercise = function(){ return top('home', 'Упражнение') + head('Точка сытости<br>за 1 минуту', 'без контроля, запретов и давления') + cards(D.EXERCISE); };
+function efirItem(n){ var e = D.EFIRS[n], on = (g('fav_efir', []) || []).indexOf(n) >= 0;
+  return '<div class="efir-item"><button class="fheart dh ef' + (on ? ' on' : '') + '" data-favefir="' + n + '" aria-label="В избранное">' + svg('heart') + '</button>' + blk({t: 'audio', src: e[2], title: e[0], sub: 'Эфир ' + (n + 1) + ' · ' + e[1]}) + '</div>'; }
 P.efirs = function(){
   return top('home', 'Эфиры') + head('Записи<br>эфиров', 'слушайте прямо здесь, в удобное время')
-   + D.EFIRS.map(function(e, n){ return '<div class="efir-item">' + blk({t: 'audio', src: e[2], title: e[0], sub: 'Эфир ' + (n + 1) + ' · ' + e[1]}) + '</div>'; }).join('');
+   + D.EFIRS.map(function(e, n){ return efirItem(n); }).join('');
 };
 /* tasks */
 function taskList(kind){
@@ -1328,8 +1334,10 @@ function searchRow(){
 P.fav = function(){
   var pages = favPages().filter(function(id){ return /^t_/.test(id) ? allowed('tasks_' + id.split('_')[1]) : allowed(id); }), duas = favDua(), dk = Object.keys(duas);
   var h = top('home', 'Избранное') + head('Избранное', 'всё, что вы отметили сердечком');
-  if (!pages.length && !dk.length) return h + '<div class="card fav-empty"><span class="ic2">' + svg('heart') + '</span><p>Здесь пока пусто. Нажимайте на сердечко вверху любого рецепта, задания или на дуа — и они появятся здесь.</p></div>';
+  var ef = allowed('efirs') ? (g('fav_efir', []) || []).filter(function(n){ return D.EFIRS[n] && D.EFIRS[n][2]; }) : [];
+  if (!pages.length && !dk.length && !ef.length) return h + '<div class="card fav-empty"><span class="ic2">' + svg('heart') + '</span><p>Здесь пока пусто. Нажимайте на сердечко у рецепта, задания, эфира или дуа — и они появятся здесь.</p></div>';
   if (pages.length) h += '<div class="sec-t">Страницы</div>' + pages.map(function(id){ return '<div class="fav-row"><button class="frow" data-go="' + id + '"><span class="ic">' + svg(ICMAP[id] || (/^t_/.test(id) ? 'book' : 'heart')) + '</span><span><b>' + pageTitle(id) + '</b><small>' + pageSection(id) + '</small></span><span class="arr">›</span></button><button class="fav-x" data-unfav="' + id + '" aria-label="Убрать">' + svg('heartf') + '</button></div>'; }).join('');
+  if (ef.length) h += '<div class="sec-t">Эфиры</div>' + ef.map(function(n){ return efirItem(n); }).join('');
   if (dk.length) h += '<div class="sec-t">Дуа</div>' + dk.map(function(k){ var d = duas[k]; return '<div class="dua"><button class="fheart dh on" data-favdua="' + k + '">' + svg('heart') + '</button><div class="k">' + svg('hands') + esc(d.k || 'Дуа') + '</div><p>' + d.h + '</p></div>'; }).join('<div style="height:12px"></div>');
   return h;
 };
@@ -1349,6 +1357,10 @@ document.addEventListener('click', function(e){
     if (F[k]) { delete F[k]; t.classList.remove('on'); toast('Убрано из избранного'); if (CUR === 'fav') { set('fav_dua', F); render('fav', true); return; } }
     else { F[k] = { k: strip(box.querySelector('.k').innerHTML), h: box.querySelector('p').innerHTML }; t.classList.add('on'); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); toast('Дуа добавлено в избранное'); chime(); }
     set('fav_dua', F); return; }
+  if ((t = e.target.closest('[data-favefir]'))) { var FE = (g('fav_efir', []) || []).slice(), ni = +t.dataset.favefir, pi = FE.indexOf(ni);
+    if (pi >= 0) FE.splice(pi, 1); else FE.push(ni); set('fav_efir', FE);
+    if (CUR === 'fav' && pi >= 0) { toast('Убрано из избранного'); render('fav', true); return; }
+    t.classList.toggle('on', pi < 0); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); toast(pi < 0 ? 'Эфир добавлен в избранное' : 'Убрано из избранного'); chime(); return; }
   if ((t = e.target.closest('[data-unfav]'))) { var L2 = favPages(), p2 = L2.indexOf(t.dataset.unfav); if (p2 >= 0) L2.splice(p2, 1); set('fav_pages', L2); render('fav', true); return; }
   if ((t = e.target.closest('[data-sq]'))) { var inp = document.getElementById('sq'); inp.value = t.dataset.sq; set('lastq', inp.value); document.getElementById('sres').innerHTML = searchResults(inp.value); return; }
 });
