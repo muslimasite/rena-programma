@@ -709,6 +709,17 @@ h1,.thero h1{font-family:'Lora',serif!important;font-style:normal!important;font
 .hh1{font-size:36px}
 .card>h2{font-size:21px!important;font-weight:600}
 .brand{line-height:1.5!important;padding:2px 0 4px!important}
+/* water glasses */
+.cups{display:flex;gap:3px;margin-top:10px}
+.cups button{flex:1;height:auto!important;aspect-ratio:24/32;max-height:44px;background:none!important;border:0;padding:0;cursor:pointer;border-radius:0!important;display:grid;place-items:center}
+.cups svg{height:100%;width:auto;max-width:100%;display:block;overflow:visible}
+.cups .gl{fill:none;stroke:#CFC6B6;stroke-width:1.6;stroke-linejoin:round}
+.cups .gw{fill:transparent;transition:fill .25s}
+.cups button.on .gl{stroke:#2E4C9C}
+.cups button.on .gw{fill:#5B82D6}
+.cups button:active svg{transform:scale(.92)}
+body.dark .cups .gl{stroke:#3A4A7A}body.dark .cups button.on .gl{stroke:#8FB0F2}body.dark .cups button.on .gw{fill:#6E8FE0}
+body.dark .cups button{background:none!important}
 /* tab bar */
 .bento>.bc{margin:0;height:100%}
 .p-t1{font-size:18px;line-height:1.15;overflow-wrap:break-word}
@@ -1122,7 +1133,7 @@ function myDay(){
     h += '<button class="bc s2 daily' + (ans ? ' ok' : '') + '" data-go="daily"><div><div class="lbl">' + (ans ? 'Ежедневное задание · ответ есть' : 'Ежедневное задание') + '</div><div class="q">' + DAILY_Q + '</div></div><span class="go">' + svg(ans ? 'check' : 'chev') + '</span></button>';
   }
   h += '<div class="bc md-row' + (D.pre ? ' s2' : '') + '"><div class="lbl">Вода</div><div class="n"><b data-wn>' + w + '</b> <small>из 8 стаканов</small></div><div class="cups">';
-  for (var n = 0; n < 8; n++) h += '<button class="' + (n < w ? 'on' : '') + '" data-wd="' + (n + 1) + '" aria-label="Стакан ' + (n + 1) + '"></button>';
+  for (var n = 0; n < 8; n++) h += '<button class="' + (n < w ? 'on' : '') + '" data-wd="' + (n + 1) + '" aria-label="Стакан ' + (n + 1) + '"><svg viewBox="0 0 24 32"><path class="gw" d="M5.2 12h13.6l-1.5 16.2a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8z"/><path class="gl" d="M3 3h18l-2.4 25.3a2.4 2.4 0 0 1-2.4 2.2H7.8a2.4 2.4 0 0 1-2.4-2.2z"/></svg></button>';
   h += '</div></div>';
   if (!D.pre) {
     var z = g('zamer', {}), pts = []; for (var q = 0; q <= 4; q++) { var v = z[q] ? num(z[q][2]) : null; if (v !== null) pts.push(v); }
