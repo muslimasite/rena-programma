@@ -720,6 +720,8 @@ h1,.thero h1{font-family:'Lora',serif!important;font-style:normal!important;font
 .cups button:active svg{transform:scale(.92)}
 body.dark .cups .gl{stroke:#3A4A7A}body.dark .cups button.on .gl{stroke:#8FB0F2}body.dark .cups button.on .gw{fill:#6E8FE0}
 body.dark .cups button{background:none!important}
+.task.tlock{opacity:.72}.task.tlock .n{background:#EEEAE1!important;color:#A08A70!important}.task.tlock .n svg{width:18px;height:18px}.task.tlock small{color:#B8893A!important}
+body.dark .task.tlock .n{background:#1C2A57!important}
 /* tab bar */
 .bento>.bc{margin:0;height:100%}
 .p-t1{font-size:18px;line-height:1.15;overflow-wrap:break-word}
@@ -915,14 +917,27 @@ P.efirs = function(){
    + D.EFIRS.map(function(e, n){ return efirItem(n); }).join('');
 };
 /* tasks */
+/* постепенное открытие д/з основной программы: с «Моё стройное тело» (№2) — по одному в день в 06:00 */
+var GRAD_FROM = 1, GRAD_HOUR = 6;
+function gradStart(){ var s = g('grad_start'); if (!s) { var n = new Date(); s = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); set('grad_start', s); } return s; }
+function openAt(kind, i){ if (kind !== 'main' || i <= GRAD_FROM) return 0; var b = new Date(gradStart()); return new Date(b.getFullYear(), b.getMonth(), b.getDate() + (i - GRAD_FROM), GRAD_HOUR).getTime(); }
+function isOpen(kind, i){ return Date.now() >= openAt(kind, i); }
+function openLabel(ts){ var d = new Date(ts), t = new Date(), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
+  var same = function(x, y){ return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
+  var day = same(d, t) ? 'сегодня' : same(d, tm) ? 'завтра' : d.getDate() + ' ' + ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()];
+  return 'откроется ' + day + ' в ' + GRAD_HOUR + ':00'; }
 function taskList(kind){
   var L = kind === 'pre' ? D.PRE : D.MAIN, dk = 'done_' + kind, d = g(dk, {});
-  return L.map(function(t, i){ return '<button class="task' + (d[i] ? ' done' : '') + '" data-go="t_' + kind + '_' + i + '"><span class="n">' + (d[i] ? '✓' : i + 1) + '</span><span><b>' + t.t + '</b><small>' + (t.tag ? t.tag + ' · ' : '') + t.goal + '</small></span><span class="arr">›</span></button>'; }).join('');
+  if (kind === 'main') gradStart();
+  return L.map(function(t, i){
+    if (!isOpen(kind, i)) return '<button class="task tlock" data-go="t_' + kind + '_' + i + '"><span class="n">' + svg('lock') + '</span><span><b>' + t.t + '</b><small>' + openLabel(openAt(kind, i)) + '</small></span></button>';
+    return '<button class="task' + (d[i] ? ' done' : '') + '" data-go="t_' + kind + '_' + i + '"><span class="n">' + (d[i] ? '✓' : i + 1) + '</span><span><b>' + t.t + '</b><small>' + (t.tag ? t.tag + ' · ' : '') + t.goal + '</small></span><span class="arr">›</span></button>'; }).join('');
 }
 P.tasks_pre = function(){ return top('home', 'Предобучение') + head('Задания<br>предобучения', 'по одному в день, спокойно и без спешки') + taskList('pre'); };
 P.tasks_main = function(){ return top('home', 'Домашние задания') + head('Домашние<br>задания', 'основная программа') + cards([{title: 'Как сдавать задания', blocks: D.MAIN_INTRO}]) + taskList('main'); };
 function taskPage(kind, i){
   var L = kind === 'pre' ? D.PRE : D.MAIN, t = L[i], dk = 'done_' + kind, d = g(dk, {}), nk = 'note_' + kind + '_' + i;
+  if (!isOpen(kind, i)) return top('tasks_' + kind, 'Задание ' + (i + 1)) + '<div class="card lockpage"><div class="big ic2" style="width:54px;height:54px;color:#B8893A">' + svg('lock') + '</div><h2 style="margin-top:12px">' + t.t.replace(/[«»]/g, '') + '</h2><p>Задание ' + openLabel(openAt(kind, i)) + ' ин ша Аллах 🤍<br><small>Новое задание открывается каждый день в ' + GRAD_HOUR + ':00 утра</small></p><button class="btn ghost" data-go="tasks_' + kind + '">Все задания</button></div>';
   var title = t.t.replace(/[«»]/g, '');
   var h = top('tasks_' + kind, '').replace('<span class="brand"></span>', '<div class="tline"><div><i style="width:' + ((i + 1) / L.length * 100) + '%"></i></div><span>' + (i + 1) + ' / ' + L.length + '</span></div>');
   h += '<div class="thero"><div class="kick">' + (kind === 'pre' ? 'Предобучение' : (t.tag || 'Программа')) + ' · задание ' + (i + 1) + '</div><h1>' + title + '</h1><div class="goal">' + t.goal + '</div></div>';
